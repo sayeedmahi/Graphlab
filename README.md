@@ -1,6 +1,6 @@
 # GraphLab
 
-A graph algorithm visualizer built with Java Swing for my CSE 222 Object Oriented Programming project.
+A graph algorithm visualizer built with Java Swing for my CSE 222: Object Oriented Programming project.
 
 The application lets users create or load graphs and visualize graph algorithms step by step.
 
@@ -10,6 +10,7 @@ The application lets users create or load graphs and visualize graph algorithms 
 - Connected Components
 - Dijkstra's Algorithm
 - Kruskal's Algorithm
+- 
 
 ## Technologies
 - Java 17
@@ -19,4 +20,4 @@ The application lets users create or load graphs and visualize graph algorithms 
 - JUnit 5
 
 ## Project Status
-Under development.
+Under development...
