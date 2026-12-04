@@ -1,7 +1,7 @@
 package com.graphlab.model;
 
-/**
- * Represents a weighted edge between two nodes in a graph.
+/*
+ Represents a weighted edge between two nodes in a graph.
  */
 public class Edge {
     private final int from;
