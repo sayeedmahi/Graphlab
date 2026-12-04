@@ -42,4 +42,17 @@ public class Graph {
     public List<Edge> getNeighbors(int node) {
         return adjacency.get(node);
     }
+
+    public int getEdgeIndex(int a, int b) {
+        for (int i=0; i<edges.size(); i++) {
+            Edge edge=edges.get(i);
+            if (edge.getFrom()==a && edge.getTo()==b) {
+                return i;
+            }
+            if (!directed && edge.getFrom()==b && edge.getTo()==a) {
+                return i;
+            }
+        }
+        return -1;
+    }
 }

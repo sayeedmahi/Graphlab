@@ -53,4 +53,22 @@ class GraphTest {
         assertThrows(InvalidInputException.class, () -> graph.addEdge(0, 2, 1));
         assertThrows(InvalidInputException.class, () -> graph.addEdge(1, 4, 1));
     }
+
+    @Test
+    void getEdgeIndexMatchesOnlyForwardDirectionInDirectedGraph() throws InvalidInputException {
+        Graph graph = new Graph(3, true);
+        graph.addEdge(1, 2, 5);
+
+        assertEquals(0, graph.getEdgeIndex(1, 2));
+        assertEquals(-1, graph.getEdgeIndex(2, 1));
+    }
+
+    @Test
+    void getEdgeIndexMatchesBothDirectionsInUndirectedGraph() throws InvalidInputException {
+        Graph graph = new Graph(3, false);
+        graph.addEdge(1, 3, 4);
+
+        assertEquals(0, graph.getEdgeIndex(1, 3));
+        assertEquals(0, graph.getEdgeIndex(3, 1));
+    }
 }
