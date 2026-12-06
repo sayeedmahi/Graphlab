@@ -40,7 +40,6 @@ class GraphStepTest {
         GraphStep step = new GraphStep(
                 nodeStates, edgeStates, frontier, visitOrder, labels, "Initial step");
 
-        // Mutate the original inputs after creating the snapshot.
         nodeStates[1] = NodeState.DONE;
         edgeStates[0] = EdgeState.ACTIVE;
         frontier.add(2);
