@@ -8,6 +8,7 @@ import com.graphlab.model.GraphStep;
 import com.graphlab.util.InputParser;
 import com.graphlab.util.InvalidInputException;
 import java.awt.BorderLayout;
+import java.awt.GridLayout;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.util.List;
@@ -36,57 +37,101 @@ public class MainFrame extends JFrame {
     private JCheckBox directedCheckBox;
     private JTextArea inputArea;
     private JLabel messageLabel;
+    private JLabel infoLabel;
+    private JButton prevButton;
+    private JButton nextButton;
+    private JButton resetButton;
+
     public MainFrame() {
         super("GraphLab");
         setLayout(new BorderLayout());
         add(createTopPanel(), BorderLayout.NORTH);
         add(createInputPanel(), BorderLayout.WEST);
-        graphPanel = new GraphPanel();
+        graphPanel=new GraphPanel();
         add(graphPanel, BorderLayout.CENTER);
-        messageLabel = new JLabel("Press Load to start.");
-        add(messageLabel, BorderLayout.SOUTH);
+        JPanel southPanel=new JPanel(new GridLayout(2, 1));
+        messageLabel=new JLabel("Press Load to start.");
+        infoLabel=new JLabel("");
+        southPanel.add(messageLabel);
+        southPanel.add(infoLabel);
+        add(southPanel, BorderLayout.SOUTH);
+        updateButtons();
         setSize(900, 600);
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setLocationRelativeTo(null);
     }
     private JPanel createTopPanel() {
-        JPanel topPanel = new JPanel();
-        algorithmBox = new JComboBox<>(new String[] {"BFS", "DFS"});
-        startField = new JTextField("1", 3);
-        directedCheckBox = new JCheckBox("Directed");
-        JButton loadButton = new JButton("Load");
+        JPanel topPanel=new JPanel();
+        algorithmBox=new JComboBox<>(new String[] {"BFS", "DFS"});
+        startField=new JTextField("1", 3);
+        directedCheckBox=new JCheckBox("Directed");
+        JButton loadButton=new JButton("Load");
+        prevButton=new JButton("Previous");
+        nextButton=new JButton("Next");
+        resetButton=new JButton("Reset");
         loadButton.addActionListener(new ActionListener() {
             @Override
             public void actionPerformed(ActionEvent e) {
                 loadGraph();
             }
         });
+        prevButton.addActionListener(new ActionListener() {
+            @Override
+            public void actionPerformed(ActionEvent e) {
+                if (steps!=null && currentStep>0) {
+                    currentStep--;
+                    showStep();
+                }
+            }
+        });
+        nextButton.addActionListener(new ActionListener() {
+            @Override
+            public void actionPerformed(ActionEvent e) {
+                if (steps!=null && currentStep<steps.size()-1) {
+                    currentStep++;
+                    showStep();
+                }
+            }
+        });
+        resetButton.addActionListener(new ActionListener() {
+            @Override
+            public void actionPerformed(ActionEvent e) {
+                if (steps!=null) {
+                    currentStep = 0;
+                    showStep();
+                }
+            }
+        });
+
         topPanel.add(algorithmBox);
         topPanel.add(new JLabel("Start:"));
         topPanel.add(startField);
         topPanel.add(directedCheckBox);
         topPanel.add(loadButton);
+        topPanel.add(prevButton);
+        topPanel.add(nextButton);
+        topPanel.add(resetButton);
         return topPanel;
     }
     private JScrollPane createInputPanel() {
-        inputArea = new JTextArea(SAMPLE_GRAPH, 14, 14);
+        inputArea=new JTextArea(SAMPLE_GRAPH, 14, 14);
         return new JScrollPane(inputArea);
     }
     private void loadGraph() {
         try {
-            String text = inputArea.getText();
-            Graph newGraph = InputParser.parse(text, directedCheckBox.isSelected());
+            String text=inputArea.getText();
+            Graph newGraph=InputParser.parse(text, directedCheckBox.isSelected());
             int startNode;
             try {
-                startNode = Integer.parseInt(startField.getText().trim());
+                startNode=Integer.parseInt(startField.getText().trim());
             } catch (NumberFormatException e) {
                 throw new InvalidInputException("Start node must be a whole number.");
             }
-            GraphAlgorithm algorithm = createAlgorithm();
-            List<GraphStep> newSteps = algorithm.run(newGraph, startNode);
-            graph = newGraph;
-            steps = newSteps;
-            currentStep = 0;
+            GraphAlgorithm algorithm=createAlgorithm();
+            List<GraphStep> newSteps=algorithm.run(newGraph, startNode);
+            graph=newGraph;
+            steps=newSteps;
+            currentStep=0;
             showStep();
         } catch (InvalidInputException e) {
             JOptionPane.showMessageDialog(
@@ -97,15 +142,27 @@ public class MainFrame extends JFrame {
         }
     }
     private GraphAlgorithm createAlgorithm() {
-        String selected = (String) algorithmBox.getSelectedItem();
+        String selected=(String) algorithmBox.getSelectedItem();
         if ("BFS".equals(selected)) {
             return new Bfs();
         }
         return new Dfs();
     }
     private void showStep() {
-        GraphStep step = steps.get(currentStep);
+        GraphStep step=steps.get(currentStep);
         graphPanel.setData(graph, step);
         messageLabel.setText(step.getMessage());
+        infoLabel.setText(
+                "Step " + (currentStep + 1) + " of " + steps.size()
+                        + " | Frontier: " + step.getFrontier()
+                        + " | Visit order: " + step.getVisitOrder());
+        updateButtons();
+    }
+
+    private void updateButtons() {
+        boolean hasSteps=steps!=null;
+        prevButton.setEnabled(hasSteps && currentStep>0);
+        nextButton.setEnabled(hasSteps && currentStep<steps.size()-1);
+        resetButton.setEnabled(hasSteps);
     }
 }
