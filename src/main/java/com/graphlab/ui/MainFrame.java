@@ -2,6 +2,7 @@ package com.graphlab.ui;
 
 import com.graphlab.algorithm.Bfs;
 import com.graphlab.algorithm.Dfs;
+import com.graphlab.algorithm.Dijkstra;
 import com.graphlab.algorithm.GraphAlgorithm;
 import com.graphlab.model.Graph;
 import com.graphlab.model.GraphStep;
@@ -27,7 +28,8 @@ import javax.swing.JTextField;
  Main application window for loading graphs and stepping through algorithms.
  */
 public class MainFrame extends JFrame {
-    private static final String SAMPLE_GRAPH = "5\n1 2\n1 3\n2 4\n3 4\n4 5";
+    private static final String SAMPLE_UNWEIGHTED = "5\n1 2\n1 3\n2 4\n3 4\n4 5";
+    private static final String SAMPLE_WEIGHTED = "5\n1 2 4\n1 3 1\n3 2 2\n2 4 1\n4 5 3";
     private GraphPanel graphPanel;
     private Graph graph;
     private List<GraphStep> steps;
@@ -35,6 +37,7 @@ public class MainFrame extends JFrame {
     private JComboBox<String> algorithmBox;
     private JTextField startField;
     private JCheckBox directedCheckBox;
+    private JCheckBox weightedCheckBox;
     private JTextArea inputArea;
     private JLabel messageLabel;
     private JLabel infoLabel;
@@ -62,13 +65,24 @@ public class MainFrame extends JFrame {
     }
     private JPanel createTopPanel() {
         JPanel topPanel=new JPanel();
-        algorithmBox=new JComboBox<>(new String[] {"BFS", "DFS"});
+        algorithmBox=new JComboBox<>(new String[] {"BFS", "DFS", "Dijkstra"});
         startField=new JTextField("1", 3);
         directedCheckBox=new JCheckBox("Directed");
+        weightedCheckBox=new JCheckBox("Weighted sample");
         JButton loadButton=new JButton("Load");
         prevButton=new JButton("Previous");
         nextButton=new JButton("Next");
         resetButton=new JButton("Reset");
+        weightedCheckBox.addActionListener(new ActionListener() {
+            @Override
+            public void actionPerformed(ActionEvent e) {
+                if (weightedCheckBox.isSelected()) {
+                    inputArea.setText(SAMPLE_WEIGHTED);
+                } else {
+                    inputArea.setText(SAMPLE_UNWEIGHTED);
+                }
+            }
+        });
         loadButton.addActionListener(new ActionListener() {
             @Override
             public void actionPerformed(ActionEvent e) {
@@ -102,11 +116,11 @@ public class MainFrame extends JFrame {
                 }
             }
         });
-
         topPanel.add(algorithmBox);
         topPanel.add(new JLabel("Start:"));
         topPanel.add(startField);
         topPanel.add(directedCheckBox);
+        topPanel.add(weightedCheckBox);
         topPanel.add(loadButton);
         topPanel.add(prevButton);
         topPanel.add(nextButton);
@@ -114,7 +128,7 @@ public class MainFrame extends JFrame {
         return topPanel;
     }
     private JScrollPane createInputPanel() {
-        inputArea=new JTextArea(SAMPLE_GRAPH, 14, 14);
+        inputArea=new JTextArea(SAMPLE_UNWEIGHTED, 14, 14);
         return new JScrollPane(inputArea);
     }
     private void loadGraph() {
@@ -146,7 +160,10 @@ public class MainFrame extends JFrame {
         if ("BFS".equals(selected)) {
             return new Bfs();
         }
-        return new Dfs();
+        if ("DFS".equals(selected)) {
+            return new Dfs();
+        }
+        return new Dijkstra();
     }
     private void showStep() {
         GraphStep step=steps.get(currentStep);

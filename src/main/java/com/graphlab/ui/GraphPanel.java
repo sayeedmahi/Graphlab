@@ -54,9 +54,19 @@ public class GraphPanel extends JPanel {
         drawEdges(g2,nodeX,nodeY);
         drawNodes(g2,n,nodeX, nodeY);
     }
+    private boolean hasWeights() {
+        for (Edge edge:graph.getEdges()) {
+            if (edge.getWeight()!=1) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     private void drawEdges(Graphics2D g2, int[] nodeX, int[] nodeY) {
         List<Edge>edges=graph.getEdges();
         EdgeState[] edgeStates=step.getEdgeStates();
+        boolean showWeights=hasWeights();
         for (int i=0; i<edges.size(); i++) {
             Edge edge=edges.get(i);
             int x1=nodeX[edge.getFrom()];
@@ -74,7 +84,7 @@ public class GraphPanel extends JPanel {
             if (graph.isDirected()) {
                 drawArrowHead(g2, x1, y1, x2, y2);
             }
-            if (edge.getWeight()!= 1) {
+            if (showWeights) {
                 int midX=(x1+x2)/2;
                 int midY=(y1+y2)/2;
                 g2.setColor(Color.WHITE);
