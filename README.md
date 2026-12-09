@@ -17,7 +17,6 @@ The application lets users create or load graphs and visualize graph algorithms 
 - Maven
 - Java Swing
 - FlatLaf
-- JUnit 5
 
 ## Project Status
 Under development...
