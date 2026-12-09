@@ -23,6 +23,7 @@ import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTextArea;
 import javax.swing.JTextField;
+import javax.swing.Timer;
 
 /*
  Main application window for loading graphs and stepping through algorithms.
@@ -44,6 +45,8 @@ public class MainFrame extends JFrame {
     private JButton prevButton;
     private JButton nextButton;
     private JButton resetButton;
+    private JButton playButton;
+    private Timer playTimer;
 
     public MainFrame() {
         super("GraphLab");
@@ -59,7 +62,7 @@ public class MainFrame extends JFrame {
         southPanel.add(infoLabel);
         add(southPanel, BorderLayout.SOUTH);
         updateButtons();
-        setSize(900, 600);
+        setSize(1050, 650);
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setLocationRelativeTo(null);
     }
@@ -73,6 +76,18 @@ public class MainFrame extends JFrame {
         prevButton=new JButton("Previous");
         nextButton=new JButton("Next");
         resetButton=new JButton("Reset");
+        playButton=new JButton("Play");
+        playTimer=new Timer(800, new ActionListener() {
+            @Override
+            public void actionPerformed(ActionEvent e) {
+                if (steps!=null && currentStep<steps.size()-1) {
+                    currentStep++;
+                    showStep();
+                } else {
+                    stopPlaying();
+                }
+            }
+        });
         weightedCheckBox.addActionListener(new ActionListener() {
             @Override
             public void actionPerformed(ActionEvent e) {
@@ -92,6 +107,7 @@ public class MainFrame extends JFrame {
         prevButton.addActionListener(new ActionListener() {
             @Override
             public void actionPerformed(ActionEvent e) {
+                stopPlaying();
                 if (steps!=null && currentStep>0) {
                     currentStep--;
                     showStep();
@@ -101,6 +117,7 @@ public class MainFrame extends JFrame {
         nextButton.addActionListener(new ActionListener() {
             @Override
             public void actionPerformed(ActionEvent e) {
+                stopPlaying();
                 if (steps!=null && currentStep<steps.size()-1) {
                     currentStep++;
                     showStep();
@@ -110,9 +127,21 @@ public class MainFrame extends JFrame {
         resetButton.addActionListener(new ActionListener() {
             @Override
             public void actionPerformed(ActionEvent e) {
+                stopPlaying();
                 if (steps!=null) {
                     currentStep = 0;
                     showStep();
+                }
+            }
+        });
+        playButton.addActionListener(new ActionListener() {
+            @Override
+            public void actionPerformed(ActionEvent e) {
+                if (playTimer.isRunning()) {
+                    stopPlaying();
+                } else if (steps!=null && currentStep<steps.size()-1) {
+                    playTimer.start();
+                    playButton.setText("Pause");
                 }
             }
         });
@@ -125,6 +154,7 @@ public class MainFrame extends JFrame {
         topPanel.add(prevButton);
         topPanel.add(nextButton);
         topPanel.add(resetButton);
+        topPanel.add(playButton);
         return topPanel;
     }
     private JScrollPane createInputPanel() {
@@ -132,6 +162,7 @@ public class MainFrame extends JFrame {
         return new JScrollPane(inputArea);
     }
     private void loadGraph() {
+        stopPlaying();
         try {
             String text=inputArea.getText();
             Graph newGraph=InputParser.parse(text, directedCheckBox.isSelected());
@@ -181,5 +212,10 @@ public class MainFrame extends JFrame {
         prevButton.setEnabled(hasSteps && currentStep>0);
         nextButton.setEnabled(hasSteps && currentStep<steps.size()-1);
         resetButton.setEnabled(hasSteps);
+        playButton.setEnabled(hasSteps);
+    }
+    private void stopPlaying() {
+        playTimer.stop();
+        playButton.setText("Play");
     }
 }
