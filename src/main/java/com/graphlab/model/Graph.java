@@ -42,15 +42,14 @@ public class Graph {
     public List<Edge> getNeighbors(int node) {
         return adjacency.get(node);
     }
-
-    public int getEdgeIndex(int a, int b) {
-        for (int i=0; i<edges.size(); i++) {
-            Edge edge=edges.get(i);
-            if (edge.getFrom()==a && edge.getTo()==b) {
-                return i;
+    public int getEdgeIndex(int fromNode, int toNode) {
+        for (int index=0; index < edges.size(); index++) {
+            Edge edge=edges.get(index);
+            if (edge.getFrom()==fromNode && edge.getTo()==toNode) {
+                return index;
             }
-            if (!directed && edge.getFrom()==b && edge.getTo()==a) {
-                return i;
+            if (!directed && edge.getFrom()==toNode && edge.getTo()==fromNode) {
+                return index;
             }
         }
         return -1;

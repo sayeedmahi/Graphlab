@@ -5,5 +5,7 @@ package com.graphlab.model;
  */
 public enum EdgeState {
     NORMAL,
-    ACTIVE
+    ACTIVE,
+    ACCEPTED,
+    REJECTED
 }

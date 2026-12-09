@@ -4,10 +4,12 @@ import com.graphlab.algorithm.Bfs;
 import com.graphlab.algorithm.Dfs;
 import com.graphlab.algorithm.Dijkstra;
 import com.graphlab.algorithm.GraphAlgorithm;
+import com.graphlab.algorithm.Kruskal;
 import com.graphlab.model.Graph;
 import com.graphlab.model.GraphStep;
 import com.graphlab.util.InputParser;
 import com.graphlab.util.InvalidInputException;
+import com.graphlab.util.NodeNames;
 import java.awt.BorderLayout;
 import java.awt.GridLayout;
 import java.awt.event.ActionEvent;
@@ -29,8 +31,8 @@ import javax.swing.Timer;
  Main application window for loading graphs and stepping through algorithms.
  */
 public class MainFrame extends JFrame {
-    private static final String SAMPLE_UNWEIGHTED = "5\n1 2\n1 3\n2 4\n3 4\n4 5";
-    private static final String SAMPLE_WEIGHTED = "5\n1 2 4\n1 3 1\n3 2 2\n2 4 1\n4 5 3";
+    private static final String SAMPLE_UNWEIGHTED = "5\nA B\nA C\nB D\nC D\nD E";
+    private static final String SAMPLE_WEIGHTED = "5\nA B 4\nA C 1\nC B 2\nB D 1\nD E 3";
     private GraphPanel graphPanel;
     private Graph graph;
     private List<GraphStep> steps;
@@ -50,26 +52,28 @@ public class MainFrame extends JFrame {
 
     public MainFrame() {
         super("GraphLab");
-        setLayout(new BorderLayout());
         add(createTopPanel(), BorderLayout.NORTH);
         add(createInputPanel(), BorderLayout.WEST);
         graphPanel=new GraphPanel();
         add(graphPanel, BorderLayout.CENTER);
-        JPanel southPanel=new JPanel(new GridLayout(2, 1));
-        messageLabel=new JLabel("Press Load to start.");
-        infoLabel=new JLabel("");
-        southPanel.add(messageLabel);
-        southPanel.add(infoLabel);
-        add(southPanel, BorderLayout.SOUTH);
+        add(createSouthPanel(), BorderLayout.SOUTH);
         updateButtons();
         setSize(1050, 650);
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setLocationRelativeTo(null);
     }
+    private JPanel createSouthPanel() {
+        JPanel southPanel=new JPanel(new GridLayout(2, 1));
+        messageLabel=new JLabel("Press Load to start.");
+        infoLabel=new JLabel("");
+        southPanel.add(messageLabel);
+        southPanel.add(infoLabel);
+        return southPanel;
+    }
     private JPanel createTopPanel() {
         JPanel topPanel=new JPanel();
-        algorithmBox=new JComboBox<>(new String[] {"BFS", "DFS", "Dijkstra"});
-        startField=new JTextField("1", 3);
+        algorithmBox=new JComboBox<>(new String[] {"BFS", "DFS", "Dijkstra", "Kruskal"});
+        startField=new JTextField("A", 3);
         directedCheckBox=new JCheckBox("Directed");
         weightedCheckBox=new JCheckBox("Weighted sample");
         JButton loadButton=new JButton("Load");
@@ -77,7 +81,14 @@ public class MainFrame extends JFrame {
         nextButton=new JButton("Next");
         resetButton=new JButton("Reset");
         playButton=new JButton("Play");
-        playTimer=new Timer(800, new ActionListener() {
+        playTimer=createPlayTimer();
+        wireInputListeners(loadButton);
+        wirePlaybackListeners();
+        addTopControls(topPanel, loadButton);
+        return topPanel;
+    }
+    private Timer createPlayTimer() {
+        return new Timer(800, new ActionListener() {
             @Override
             public void actionPerformed(ActionEvent e) {
                 if (steps!=null && currentStep<steps.size()-1) {
@@ -88,6 +99,8 @@ public class MainFrame extends JFrame {
                 }
             }
         });
+    }
+    private void wireInputListeners(JButton loadButton) {
         weightedCheckBox.addActionListener(new ActionListener() {
             @Override
             public void actionPerformed(ActionEvent e) {
@@ -104,6 +117,12 @@ public class MainFrame extends JFrame {
                 loadGraph();
             }
         });
+    }
+    private void wirePlaybackListeners() {
+        wirePrevAndNextListeners();
+        wireResetAndPlayListeners();
+    }
+    private void wirePrevAndNextListeners() {
         prevButton.addActionListener(new ActionListener() {
             @Override
             public void actionPerformed(ActionEvent e) {
@@ -124,12 +143,15 @@ public class MainFrame extends JFrame {
                 }
             }
         });
+    }
+
+    private void wireResetAndPlayListeners() {
         resetButton.addActionListener(new ActionListener() {
             @Override
             public void actionPerformed(ActionEvent e) {
                 stopPlaying();
                 if (steps!=null) {
-                    currentStep = 0;
+                    currentStep=0;
                     showStep();
                 }
             }
@@ -145,6 +167,9 @@ public class MainFrame extends JFrame {
                 }
             }
         });
+    }
+
+    private void addTopControls(JPanel topPanel, JButton loadButton) {
         topPanel.add(algorithmBox);
         topPanel.add(new JLabel("Start:"));
         topPanel.add(startField);
@@ -155,7 +180,6 @@ public class MainFrame extends JFrame {
         topPanel.add(nextButton);
         topPanel.add(resetButton);
         topPanel.add(playButton);
-        return topPanel;
     }
     private JScrollPane createInputPanel() {
         inputArea=new JTextArea(SAMPLE_UNWEIGHTED, 14, 14);
@@ -164,37 +188,37 @@ public class MainFrame extends JFrame {
     private void loadGraph() {
         stopPlaying();
         try {
-            String text=inputArea.getText();
-            Graph newGraph=InputParser.parse(text, directedCheckBox.isSelected());
-            int startNode;
-            try {
-                startNode=Integer.parseInt(startField.getText().trim());
-            } catch (NumberFormatException e) {
-                throw new InvalidInputException("Start node must be a whole number.");
-            }
-            GraphAlgorithm algorithm=createAlgorithm();
-            List<GraphStep> newSteps=algorithm.run(newGraph, startNode);
+            Graph newGraph=InputParser.parse(inputArea.getText(), directedCheckBox.isSelected());
+            int startNode=parseStartNode();
+            List<GraphStep> newSteps=createAlgorithm().run(newGraph, startNode);
             graph=newGraph;
             steps=newSteps;
             currentStep=0;
             showStep();
         } catch (InvalidInputException e) {
             JOptionPane.showMessageDialog(
-                    this,
-                    e.getMessage(),
-                    "Invalid Input",
-                    JOptionPane.ERROR_MESSAGE);
+                    this, e.getMessage(), "Invalid Input", JOptionPane.ERROR_MESSAGE);
         }
     }
+    private int parseStartNode() throws InvalidInputException {
+        String text=startField.getText().trim();
+        if (text.isEmpty()) {
+            throw new InvalidInputException("Start node must be a letter.");
+        }
+        return NodeNames.toNumber(text, 0);
+    }
     private GraphAlgorithm createAlgorithm() {
-        String selected=(String) algorithmBox.getSelectedItem();
+        String selected=(String)algorithmBox.getSelectedItem();
         if ("BFS".equals(selected)) {
             return new Bfs();
         }
         if ("DFS".equals(selected)) {
             return new Dfs();
         }
-        return new Dijkstra();
+        if ("Dijkstra".equals(selected)) {
+            return new Dijkstra();
+        }
+        return new Kruskal();
     }
     private void showStep() {
         GraphStep step=steps.get(currentStep);
@@ -206,7 +230,6 @@ public class MainFrame extends JFrame {
                         + " | Visit order: " + step.getVisitOrder());
         updateButtons();
     }
-
     private void updateButtons() {
         boolean hasSteps=steps!=null;
         prevButton.setEnabled(hasSteps && currentStep>0);

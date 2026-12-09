@@ -16,73 +16,68 @@ import java.util.Queue;
  Breadth-First Search algorithm that records step-by-step snapshots.
  */
 public class Bfs implements GraphAlgorithm {
+    private Graph graph;
+    private NodeState[] nodeStates;
+    private EdgeState[] edgeStates;
+    private String[] labels;
+    private List<Integer> visitOrder;
+    private List<GraphStep> steps;
+    private Queue<Integer> queue;
     @Override
     public List<GraphStep> run(Graph graph, int startNode) throws InvalidInputException {
-        int n=graph.getNodeCount();
-        if (startNode<1 || startNode>n) {
-            throw new InvalidInputException(
-                    "Start node must be between 1 and "+n+".");
+        int nodeCount=graph.getNodeCount();
+        if (startNode<1 || startNode>nodeCount) {
+            throw new InvalidInputException("Start node must be between 1 and " + nodeCount + ".");
         }
-        NodeState[] nodeStates=new NodeState[n + 1];
-        Arrays.fill(nodeStates,NodeState.UNVISITED);
-        EdgeState[] edgeStates=new EdgeState[graph.getEdges().size()];
-        Arrays.fill(edgeStates,EdgeState.NORMAL);
-        String[] labels = new String[n + 1];
-        Arrays.fill(labels, "");
-        List<Integer> visitOrder=new ArrayList<>();
-        Queue<Integer> queue=new LinkedList<>();
-        List<GraphStep> steps=new ArrayList<>();
-        addStep(steps, nodeStates, edgeStates, queue, visitOrder, labels,
-                "Starting BFS from node " +startNode+ ".");
+        setupFields(graph);
+        addStep("Starting BFS from node " + startNode + ".");
         nodeStates[startNode]=NodeState.DISCOVERED;
         queue.add(startNode);
-        addStep(steps, nodeStates, edgeStates, queue, visitOrder, labels,
-                "Discovered start node "+startNode+ ".");
+        addStep("Discovered start node " + startNode + ".");
         while (!queue.isEmpty()) {
-            int u=queue.poll();
-            nodeStates[u]=NodeState.CURRENT;
-            addStep(steps, nodeStates, edgeStates, queue, visitOrder, labels,
-                    "Visiting node " +u+ ".");
-            for (Edge edge:graph.getNeighbors(u)) {
-                int v=edge.getTo();
-                int idx=graph.getEdgeIndex(u, v);
-                EdgeState before=edgeStates[idx];
-                edgeStates[idx]=EdgeState.ACTIVE;
-                if (nodeStates[v]==NodeState.UNVISITED) {
-                    nodeStates[v]=NodeState.DISCOVERED;
-                    queue.add(v);
-                    addStep(steps, nodeStates, edgeStates, queue, visitOrder, labels,
-                            "Discovered node "+v+ " from " +u+".");
-                } else {
-                    addStep(steps, nodeStates, edgeStates, queue, visitOrder, labels,
-                            "Node " +v+ " already seen, skipping.");
-                    // Put the edge back how it was, so BFS tree edges stay highlighted.
-                    edgeStates[idx]=before;
-                }
-            }
-            nodeStates[u]=NodeState.DONE;
-            visitOrder.add(u);
-            addStep(steps, nodeStates, edgeStates, queue, visitOrder, labels,
-                    "Finished node "+u+".");
+            processCurrentNode(queue.poll());
         }
-        addStep(steps, nodeStates, edgeStates, queue, visitOrder, labels,
-                "BFS finished.");
+        addStep("BFS finished.");
         return steps;
     }
-    private void addStep(
-            List<GraphStep> steps,
-            NodeState[] nodeStates,
-            EdgeState[] edgeStates,
-            Queue<Integer> queue,
-            List<Integer> visitOrder,
-            String[] labels,
-            String message) {
+    private void setupFields(Graph graph) {
+        int nodeCount=graph.getNodeCount();
+        this.graph=graph;
+        this.nodeStates=new NodeState[nodeCount + 1];
+        Arrays.fill(this.nodeStates, NodeState.UNVISITED);
+        this.edgeStates=new EdgeState[graph.getEdges().size()];
+        Arrays.fill(this.edgeStates, EdgeState.NORMAL);
+        this.labels=new String[nodeCount + 1];
+        Arrays.fill(this.labels, "");
+        this.visitOrder=new ArrayList<>();
+        this.steps=new ArrayList<>();
+        this.queue=new LinkedList<>();
+    }
+    private void processCurrentNode(int currentNode) {
+        nodeStates[currentNode]=NodeState.CURRENT;
+        addStep("Visiting node " + currentNode + ".");
+        for (Edge edge:graph.getNeighbors(currentNode)) {
+            exploreNeighbor(currentNode, edge.getTo());
+        }
+        nodeStates[currentNode]=NodeState.DONE;
+        visitOrder.add(currentNode);
+        addStep("Finished node " + currentNode + ".");
+    }
+    private void exploreNeighbor(int currentNode, int neighborNode) {
+        int edgeIndex=graph.getEdgeIndex(currentNode, neighborNode);
+        EdgeState before=edgeStates[edgeIndex];
+        edgeStates[edgeIndex]=EdgeState.ACTIVE;
+        if (nodeStates[neighborNode]==NodeState.UNVISITED) {
+            nodeStates[neighborNode]=NodeState.DISCOVERED;
+            queue.add(neighborNode);
+            addStep("Discovered node " + neighborNode + " from " + currentNode + ".");
+        } else {
+            addStep("Node " + neighborNode + " already seen, skipping.");
+            edgeStates[edgeIndex]=before;
+        }
+    }
+    private void addStep(String message) {
         steps.add(new GraphStep(
-                nodeStates,
-                edgeStates,
-                new ArrayList<>(queue),
-                visitOrder,
-                labels,
-                message));
+                nodeStates, edgeStates, new ArrayList<>(queue), visitOrder, labels, message));
     }
 }

@@ -6,6 +6,7 @@ import com.graphlab.model.Graph;
 import com.graphlab.model.GraphStep;
 import com.graphlab.model.NodeState;
 import com.graphlab.util.InvalidInputException;
+import com.graphlab.util.NodeNames;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -24,87 +25,103 @@ public class Dijkstra implements GraphAlgorithm {
     private int[] parentEdge;
     @Override
     public List<GraphStep> run(Graph graph, int startNode) throws InvalidInputException {
-        int n=graph.getNodeCount();
-        if (startNode<1 || startNode>n) {
+        validateInput(graph, startNode);
+        setupFields(graph, startNode);
+        addStep("Starting Dijkstra from node " + NodeNames.toName(startNode) + ".");
+        int currentNode=findClosest();
+        while (currentNode!=-1) {
+            relaxNeighbors(currentNode);
+            nodeStates[currentNode]=NodeState.DONE;
+            visitOrder.add(currentNode);
+            addStep("Finished node " + NodeNames.toName(currentNode) + ".");
+            currentNode = findClosest();
+        }
+        addStep("Dijkstra finished.");
+        return steps;
+    }
+    private void validateInput(Graph graph, int startNode) throws InvalidInputException {
+        int nodeCount=graph.getNodeCount();
+        if (startNode<1 || startNode>nodeCount) {
             throw new InvalidInputException(
-                    "Start node must be between 1 and " + n + ".");
+                    "Start node must be between A and " + NodeNames.toName(nodeCount) + ".");
         }
         for (Edge edge:graph.getEdges()) {
             if (edge.getWeight()<0) {
                 throw new InvalidInputException(
                         "Dijkstra does not allow negative weights (edge "
-                                + edge.getFrom() + " to " + edge.getTo() + ").");
+                                + NodeNames.toName(edge.getFrom()) + " to "
+                                + NodeNames.toName(edge.getTo()) + ").");
             }
         }
+    }
+    private void setupFields(Graph graph, int startNode) {
+        int nodeCount=graph.getNodeCount();
         this.graph=graph;
-        this.nodeStates=new NodeState[n + 1];
+        this.nodeStates=new NodeState[nodeCount + 1];
         Arrays.fill(this.nodeStates, NodeState.UNVISITED);
         this.edgeStates=new EdgeState[graph.getEdges().size()];
         Arrays.fill(this.edgeStates, EdgeState.NORMAL);
-        this.labels=new String[n + 1];
+        this.labels=new String[nodeCount + 1];
         Arrays.fill(this.labels, "INF");
         this.visitOrder=new ArrayList<>();
         this.steps=new ArrayList<>();
-        this.dist=new int[n+1];
+        this.dist=new int[nodeCount + 1];
         Arrays.fill(this.dist, Integer.MAX_VALUE);
-        this.parentEdge=new int[n+1];
+        this.parentEdge=new int[nodeCount + 1];
         Arrays.fill(this.parentEdge, -1);
         this.dist[startNode]=0;
         this.labels[startNode]="0";
         this.nodeStates[startNode]=NodeState.DISCOVERED;
-        addStep("Starting Dijkstra from node " + startNode + ".");
-        int u=findClosest();
-        while (u!=-1) {
-            nodeStates[u]=NodeState.CURRENT;
-            addStep("Closest unfinished node is " + u + " (distance " + dist[u] + ").");
-            for (Edge edge:graph.getNeighbors(u)) {
-                int v=edge.getTo();
-                int idx=graph.getEdgeIndex(u, v);
-                if (nodeStates[v]==NodeState.DONE) {
-                    continue;
-                }
-                int newDist=dist[u]+edge.getWeight();
-                if (newDist<dist[v]) {
-                    if (parentEdge[v]!=-1) {
-                        edgeStates[parentEdge[v]]=EdgeState.NORMAL;
-                    }
-                    dist[v]=newDist;
-                    labels[v]=String.valueOf(newDist);
-                    parentEdge[v]=idx;
-                    edgeStates[idx]=EdgeState.ACTIVE;
-                    nodeStates[v]=NodeState.DISCOVERED;
-                    addStep("Distance to " + v + " improved to " + newDist + " via " + u + ".");
-                } else {
-                    EdgeState before=edgeStates[idx];
-                    edgeStates[idx]=EdgeState.ACTIVE;
-                    addStep("Path to " + v + " via " + u + " is not shorter.");
-                    edgeStates[idx]=before;
-                }
+    }
+    private void relaxNeighbors(int currentNode) {
+        nodeStates[currentNode]=NodeState.CURRENT;
+        addStep("Closest unfinished node is " + NodeNames.toName(currentNode)
+                + " (distance " + dist[currentNode] + ").");
+        for (Edge edge : graph.getNeighbors(currentNode)) {
+            if (nodeStates[edge.getTo()]!=NodeState.DONE) {
+                relaxEdge(currentNode, edge);
             }
-            nodeStates[u]=NodeState.DONE;
-            visitOrder.add(u);
-            addStep("Finished node " + u + ".");
-            u=findClosest();
         }
-        addStep("Dijkstra finished.");
-        return steps;
+    }
+    private void relaxEdge(int currentNode, Edge edge) {
+        int neighborNode=edge.getTo();
+        int edgeIndex=graph.getEdgeIndex(currentNode, neighborNode);
+        int newDist=dist[currentNode] + edge.getWeight();
+        if (newDist<dist[neighborNode]) {
+            if (parentEdge[neighborNode]!=-1) {
+                edgeStates[parentEdge[neighborNode]]=EdgeState.NORMAL;
+            }
+            dist[neighborNode]=newDist;
+            labels[neighborNode]=String.valueOf(newDist);
+            parentEdge[neighborNode]=edgeIndex;
+            edgeStates[edgeIndex]=EdgeState.ACTIVE;
+            nodeStates[neighborNode]=NodeState.DISCOVERED;
+            addStep("Distance to " + NodeNames.toName(neighborNode) + " improved to "
+                    + newDist + " via " + NodeNames.toName(currentNode) + ".");
+        } else {
+            EdgeState before=edgeStates[edgeIndex];
+            edgeStates[edgeIndex]=EdgeState.ACTIVE;
+            addStep("Path to " + NodeNames.toName(neighborNode) + " via "
+                    + NodeNames.toName(currentNode) + " is not shorter.");
+            edgeStates[edgeIndex]=before;
+        }
     }
     private int findClosest() {
         int bestNode=-1;
         int bestDist=Integer.MAX_VALUE;
-        for (int i=1; i<=graph.getNodeCount(); i++) {
-            if (nodeStates[i]!=NodeState.DONE && dist[i]<bestDist) {
-                bestDist=dist[i];
-                bestNode=i;
+        for (int node=1; node<=graph.getNodeCount(); node++) {
+            if (nodeStates[node]!=NodeState.DONE && dist[node]<bestDist) {
+                bestDist=dist[node];
+                bestNode=node;
             }
         }
         return bestNode;
     }
     private void addStep(String message) {
         List<Integer> frontier=new ArrayList<>();
-        for (int i=1; i<=graph.getNodeCount(); i++) {
-            if (nodeStates[i]!=NodeState.DONE && dist[i]!=Integer.MAX_VALUE) {
-                frontier.add(i);
+        for (int node=1; node<=graph.getNodeCount(); node++) {
+            if (nodeStates[node]!=NodeState.DONE && dist[node]!=Integer.MAX_VALUE) {
+                frontier.add(node);
             }
         }
         steps.add(new GraphStep(nodeStates, edgeStates, frontier, visitOrder, labels, message));
